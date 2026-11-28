@@ -25,8 +25,7 @@ jobs:
         run: |
           VERSION="$(cat VERSION).${GITHUB_RUN_NUMBER}"
           echo VERSION is ${VERSION}
-          dotnet build -c Debug
-          ls -R
+          dotnet build -c Debug -p:Version=${VERSION}
           dotnet pack LocalizeFromSource.nuspec -c Debug --version ${VERSION}
 
       - name: List Packages
