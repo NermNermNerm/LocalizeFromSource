@@ -26,10 +26,7 @@ jobs:
 
       - name: Pack
         run: |
-          dotnet pack \
-            -c Release \
-            -p:Version=${VERSION} \
-            --no-build
+          dotnet pack LocalizeFromSource.nuspec -c Release -p:Version=${VERSION} --no-build
 
       - name: List Packages
         run: find . -name '*.nupkg'
