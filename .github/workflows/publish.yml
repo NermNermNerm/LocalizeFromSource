@@ -21,12 +21,11 @@ jobs:
           VERSION_PREFIX=$(cat VERSION)
           echo "VERSION=${VERSION_PREFIX}.${GITHUB_RUN_NUMBER}" >> $GITHUB_ENV
 
-      - name: Build
-        run: dotnet build -c Release
-
       - name: Pack
         run: |
-          dotnet pack LocalizeFromSource.nuspec -c Release -p:Version=${VERSION} --no-build
+          VERSION="$(cat VERSION).${GITHUB_RUN_NUMBER}"
+          echo VERSION is ${VERSION}
+          dotnet pack LocalizeFromSource.nuspec -c Release --version ${VERSION}
 
       - name: List Packages
         run: find . -name '*.nupkg'
