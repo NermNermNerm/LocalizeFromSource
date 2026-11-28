@@ -1,0 +1,42 @@
+name: Publish NuGet
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Read Version
+        run: |
+          VERSION_PREFIX=$(cat VERSION)
+          echo "VERSION=${VERSION_PREFIX}.${GITHUB_RUN_NUMBER}" >> $GITHUB_ENV
+
+      - name: Build
+        run: dotnet build -c Release
+
+      - name: Pack
+        run: |
+          dotnet pack \
+            -c Release \
+            -p:Version=${VERSION} \
+            --no-build
+
+      - name: List Packages
+        run: find . -name '*.nupkg'
+
+      - name: Push
+        run: |
+          dotnet nuget push \
+            **/*.nupkg \
+            --api-key "${{ secrets.NUGET_API_KEY }}" \
+            --source https://api.nuget.org/v3/index.json
