@@ -2,7 +2,7 @@
 
 set -e
 
-MAJORMINORVERSION="$(cat version.txt)"
+MAJORMINORVERSION="$(cat VERSION)"
 VERSION="${VERSION_PREFIX}.0-local.$(date +%y%m%d%H%M%S)"
 
 rm -rf LfsCompiler/bin/Debug/net8.0/*
