@@ -25,15 +25,19 @@ jobs:
         run: |
           VERSION="$(cat VERSION).${GITHUB_RUN_NUMBER}"
           echo VERSION is ${VERSION}
-          dotnet build -c Debug -p:Version=${VERSION}
-          dotnet pack LocalizeFromSource.nuspec -c Debug --version ${VERSION}
+          dotnet build -c Release -p:Version=${VERSION}
+          dotnet pack LocalizeFromSource.nuspec -c Release --version ${VERSION}
 
       - name: List Packages
         run: find . -name '*.nupkg'
 
+      - name: NuGet login
+        id: login
+        uses: NuGet/login@v1
+        with:
+          user: SteveBenz
+
       - name: Push
         run: |
-          dotnet nuget push \
-            **/*.nupkg \
-            --api-key "${{ secrets.NUGET_API_KEY }}" \
-            --source https://api.nuget.org/v3/index.json
+          dotnet nuget push **/*.nupkg --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" \
+                            --source https://api.nuget.org/v3/index.json
