@@ -39,6 +39,14 @@ namespace LocalizeFromSourceTests
             var assembly = AssemblyDefinition.ReadAssembly(thisAssemblyPath, new ReaderParameters { ReadSymbols = true });
             var combinedConfig = new CombinedConfig(projectFolder, defaultConfig, repoInfo);
             this.testSubject = new TestableSdvTranslationCompiler(combinedConfig, projectFolder);
+            this.ResetTranslator();
+        }
+
+        /// <summary>
+        /// Re-read all the generated localization files.
+        /// </summary>
+        void ResetTranslator()
+        {
             this.translator = new SdvTranslator(() => this.locale,  "en", this.i18nFolder);
         }
 
@@ -163,7 +171,7 @@ namespace LocalizeFromSourceTests
 
             // Now do a translation by reading the built default.json and replacing English with German
             string translatedContent = this.ReadJsonRaw("default.json")
-                .Replace("one two three four five", "eins zwei drei vier f�nf")
+                .Replace("one two three four five", "eins zwei drei VIER f�nf")
                 .Replace("count me in", "ich bin dabei");
             string translatedDePath = Path.Combine(this.projectFolder, "de.json");
             File.WriteAllText(translatedDePath, translatedContent);
@@ -178,6 +186,20 @@ namespace LocalizeFromSourceTests
             // Validate that it translates
             this.locale = "de-de";
             Assert.AreEqual("ich bin dabei", this.translator.Translate("count me in"));
+            Assert.AreEqual("eins zwei drei VIER f�nf", this.translator.Translate("one two three four five"));
+            
+            // And then a translator fixes the caps-happy VIER
+            translatedContent = this.ReadJsonRaw(translatedDePath);
+            translatedContent = translatedContent.Replace("VIER", "vier");
+            File.WriteAllText(translatedDePath, translatedContent);
+            testSubject.IngestTranslatedFile(translatedDePath, "nexus:TestyMcTester");
+            testSubject.GenerateI18nFiles([
+                new DiscoveredString("one two three four five", false, "test", 57),
+                new DiscoveredString("count me in", false, "test", 59)
+            ]);
+            this.ResetTranslator();
+
+            Assert.AreEqual("eins zwei drei vier f�nf", this.translator.Translate("one two three four five"));
 
             // But then the source changes...
             testSubject.GenerateI18nFiles([
@@ -193,7 +215,7 @@ namespace LocalizeFromSourceTests
 
             Assert.IsTrue(newDeJson.Contains("// >>>MISSING TRANSLATION"));
             Assert.IsTrue(newDeJson.Contains("new here\""));
-            this.translator = new SdvTranslator(() => this.locale, "en", this.i18nFolder);
+            this.ResetTranslator();
             // ...this source didn't change - no drama here
             Assert.AreEqual("ich bin dabei", this.translator.Translate("count me in"));
             // ...this source changed only slightly, so it uses the old translation
@@ -221,7 +243,7 @@ namespace LocalizeFromSourceTests
             Assert.IsTrue(newDeJson.Contains("TestyMcTester"));
 
             // ...and all the translations work again
-            this.translator = new SdvTranslator(() => this.locale, "en", this.i18nFolder);
+            this.ResetTranslator();
             Assert.AreEqual("ich bin dabei", this.translator.Translate("count me in"));
             Assert.AreEqual("eins zwei drei vier f�nf sechs", this.translator.Translate("one two three four five six"));
             Assert.AreEqual("Ich bin neu hier", this.translator.Translate("I'm new here"));
@@ -317,7 +339,6 @@ end fade/
             actual = translator.TranslateFormatted($"Somewhat {"fancy"} gêt {123:E} sömê");
             Assert.AreEqual("Sömêwhãt fancy gêt 1.230000E+002 sömê", actual);
         }
-        
         
         [TestMethod]
         public void TestSdvDialogIsNotPseudoed()

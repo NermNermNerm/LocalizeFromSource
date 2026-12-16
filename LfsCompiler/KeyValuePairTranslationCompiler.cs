@@ -183,15 +183,20 @@ namespace LocalizeFromSource
             (var keyToNewTranslationMap, var keyOrderPerNewTranslations, var commitTranslationWasBuiltFrom) = this.ReadIncomingTranslationFile(translationPath);
             var oldTranslationEntryList = this.ReadTranslationEntryList(locale);
 
-            var keysThatHaveTranslationsButAreNotPresentAnymore = keyToNewTranslationMap.Keys.Where(k => !keyToSourceStringMap.ContainsKey(k)).ToArray();
-            if (keysThatHaveTranslationsButAreNotPresentAnymore.Length > 0)
-            {
-                // This we consider fatal because our only recourse is to throw away the translation because we have no sure way to map the translation to a source string
-                throw new FatalErrorException($"The incoming translation file contains translations for strings that are not present in your compile.  That probably means that you are not checked out to the commit that the translator used to write the translation ({commitTranslationWasBuiltFrom}).  You need to create a branch from that commit and ingest there.  Missing key(s): {string.Join(", ", keysThatHaveTranslationsButAreNotPresentAnymore)}", TranslationCompiler.IngestingOutOfSync);
-            }
             bool translationIsComplete = keyToSourceStringMap.Keys.All(keyToNewTranslationMap.ContainsKey);
 
-            Dictionary<string, string> newSourceToTranslationMap = new(); // TODO:
+            Dictionary<string, string> newSourceToTranslationMap = new();
+            foreach (var (key,translation) in keyToNewTranslationMap)
+            {
+                if (keyToSourceStringMap.TryGetValue(key, out string? sourceString))
+                {
+                    newSourceToTranslationMap[sourceString] = translation;
+                }
+                else
+                {
+                    throw new FatalErrorException($"The incoming translation file contains translations for strings that are not present in your compile.  That probably means that you are not checked out to the commit that the translator used to write the translation ({commitTranslationWasBuiltFrom}).  You need to create a branch from that commit and ingest there.  Missing key: {key}", TranslationCompiler.IngestingOutOfSync);
+                }
+            }
             Dictionary<string, string> sourceToKeyMap = keyToSourceStringMap.ToDictionary(pair => pair.Value, pair => pair.Key);
 
             HashSet<string> alreadyTranslatedStrings = new();
