@@ -163,7 +163,7 @@ namespace LocalizeFromSourceTests
 
             // Now do a translation by reading the built default.json and replacing English with German
             string translatedContent = this.ReadJsonRaw("default.json")
-                .Replace("one two three four five", "eins zwei drei vier f�nf")
+                .Replace("one two three four five", "eins zwei drei vier f�nf")
                 .Replace("count me in", "ich bin dabei");
             string translatedDePath = Path.Combine(this.projectFolder, "de.json");
             File.WriteAllText(translatedDePath, translatedContent);
@@ -197,13 +197,13 @@ namespace LocalizeFromSourceTests
             // ...this source didn't change - no drama here
             Assert.AreEqual("ich bin dabei", this.translator.Translate("count me in"));
             // ...this source changed only slightly, so it uses the old translation
-            Assert.AreEqual("eins zwei drei vier f�nf", this.translator.Translate("one two three four five six"));
+            Assert.AreEqual("eins zwei drei vier f�nf", this.translator.Translate("one two three four five six"));
             // ...new translations get dumped as-is
             Assert.AreEqual("I'm new here", this.translator.Translate("I'm new here"));
 
             // Now a new translator comes to our rescue
             translatedContent = newDeJson
-                .Replace("\"eins zwei drei vier f�nf\"", "\"eins zwei drei vier f�nf sechs\"")
+                .Replace("\"eins zwei drei vier f�nf\"", "\"eins zwei drei vier f�nf sechs\"")
                 .Replace("// \"", "\"")
                 .Replace("\"\"", "\"Ich bin neu hier\"");
             File.WriteAllText(translatedDePath, translatedContent);
@@ -223,7 +223,7 @@ namespace LocalizeFromSourceTests
             // ...and all the translations work again
             this.translator = new SdvTranslator(() => this.locale, "en", this.i18nFolder);
             Assert.AreEqual("ich bin dabei", this.translator.Translate("count me in"));
-            Assert.AreEqual("eins zwei drei vier f�nf sechs", this.translator.Translate("one two three four five six"));
+            Assert.AreEqual("eins zwei drei vier f�nf sechs", this.translator.Translate("one two three four five six"));
             Assert.AreEqual("Ich bin neu hier", this.translator.Translate("I'm new here"));
         }
 
@@ -245,7 +245,7 @@ namespace LocalizeFromSourceTests
 
             // Now do a translation by reading the built default.json and replacing English with German
             string translatedContent = this.ReadJsonRaw("default.json")
-                .Replace("one two three four five", "eins zwei drei vier f�nf")
+                .Replace("one two three four five", "eins zwei drei vier f�nf")
                 .Replace("count me in", "ich bin dabei")
                 .Replace("old smapi-based value", "alter Smapi-basierter Wert");
             string translatedDePath = Path.Combine(this.projectFolder, "de.json");
@@ -304,6 +304,29 @@ spriteText 4 ""ich bin dabei""/
 end fade/
 ".Replace("\r", ""), translation.Replace("\r", ""));
 
+        }
+
+        [TestMethod]
+        public void TestFormatString()
+        {
+            this.translator.DoPseudoLoc = true;
+            string actual = translator.Translate("Not fancy");
+            Assert.AreEqual("Nöt fãncy", actual);
+            actual = translator.TranslateFormatted($"Somewhat {"fancy"}");
+            Assert.AreEqual("Sömêwhãt fancy", actual);
+            actual = translator.TranslateFormatted($"Somewhat {"fancy"} gêt {123:E} sömê");
+            Assert.AreEqual("Sömêwhãt fancy gêt 1.230000E+002 sömê", actual);
+        }
+        
+        
+        [TestMethod]
+        public void TestSdvDialogIsNotPseudoed()
+        {
+            this.translator.DoPseudoLoc = true;
+            string actual = translator.Translate("So angry$a#$b#yow$a");
+            Assert.AreEqual("Sö ãngry$a#$b#yöw$a", actual);
+            actual = translator.TranslateFormatted($"So {"angry"}$a#$b#yow$a");
+            Assert.AreEqual("Sö angry$a#$b#yöw$a", actual);
         }
     }
 }

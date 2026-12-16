@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
@@ -19,7 +20,7 @@ namespace NermNermNerm.Stardew.LocalizeFromSource
         /// <summary>
         ///   Constructor for test overrides.
         /// </summary>
-        internal protected SdvTranslator(Func<string> localeGetter, string sourceLocale, string i18nFolder)
+        protected internal SdvTranslator(Func<string> localeGetter, string sourceLocale, string i18nFolder)
             : base(() => SdvLocaleGetter(localeGetter, sourceLocale), sourceLocale)
         {
             this.i18nFolder = i18nFolder;
@@ -56,7 +57,7 @@ namespace NermNermNerm.Stardew.LocalizeFromSource
             return keyToSourceStringDictionary;
         }
 
-        private readonly static Regex incompleteTranslationPattern = new Regex(@"^\s+//\s+>>>", RegexOptions.Multiline | RegexOptions.CultureInvariant | RegexOptions.Compiled);
+        private static readonly Regex incompleteTranslationPattern = new Regex(@"^\s+//\s+>>>", RegexOptions.Multiline | RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
         /// <inheritdoc/>
         /// <remarks>
@@ -271,6 +272,26 @@ namespace NermNermNerm.Stardew.LocalizeFromSource
 
                 return "{" + number.ToString(CultureInfo.InvariantCulture) + fmtSpecifier + "}";
             });
+        }
+
+        private static readonly Regex dialogCommandRegex =
+            new Regex(@"\$[^#]+", RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
+        protected override string ApplyPseudo(string s)
+        {
+            StringBuilder result = new();
+            int start = 0;
+
+            foreach (Match match in dialogCommandRegex.Matches(s))
+            {
+                result.Append(base.ApplyPseudo(s[start..match.Index]));
+                result.Append(match.Value);
+
+                start = match.Index + match.Length;
+            }
+
+            result.Append(base.ApplyPseudo(s[start..]));
+            return result.ToString();
         }
     }
 }

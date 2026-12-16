@@ -1,4 +1,7 @@
 ﻿using System;
+using System.Linq;
+using System.Text;
+using System.Text.RegularExpressions;
 
 namespace NermNermNerm.Stardew.LocalizeFromSource
 {
@@ -27,7 +30,7 @@ namespace NermNermNerm.Stardew.LocalizeFromSource
         ///   and applies the given arguments to it.
         /// </summary>
         public string TranslateFormatted(FormattableString formattableString)
-            => this.ApplyPseudo(string.Format(this.GetTranslationOfFormatString(formattableString.Format), formattableString.GetArguments()));
+            => string.Format(this.ApplyPseudoToFormatString(this.GetTranslationOfFormatString(formattableString.Format)), formattableString.GetArguments());
 
         /// <summary>
         ///   Like <see cref="Translate(string)"/> except for format strings like those passed to <code>String.Format</code>.
@@ -41,12 +44,43 @@ namespace NermNermNerm.Stardew.LocalizeFromSource
         /// </summary>
         protected abstract string GetTranslation(string stringInSourceLocale);
 
+        private static readonly Regex placeholderPattern =
+            new(@"{{|{[^}]+}", RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
+        /// <summary>
+        ///   Works like <see cref="ApplyPseudo(string)"/> but on .net format strings.
+        /// </summary>
+        private string ApplyPseudoToFormatString(string s)
+        {
+            StringBuilder result = new();
+            int start = 0;
+
+            foreach (Match match in placeholderPattern.Matches(s))
+            {
+                result.Append(this.ApplyPseudo(s[start..match.Index]));
+                result.Append(match.Value);
+
+                start = match.Index + match.Length;
+            }
+
+            result.Append(this.ApplyPseudo(s[start..]));
+            return result.ToString();
+        }
+        
         /// <summary>
         ///   If Pseudo-localization is enabled, it sprinkles accent marks on its input, else it returns it as-is.
         /// </summary>
-        protected string ApplyPseudo(string s)
+        protected virtual string ApplyPseudo(string s)
         {
-            return this.DoPseudoLoc ? s.Replace('e', 'ê').Replace('E', 'É').Replace('a', 'ã').Replace('o', 'ö').Replace('B', 'ß') : s;
+            return this.DoPseudoLoc ? string.Join("", s.Select(this.ApplyPseudo)) : s;
+        }
+
+        /// <summary>
+        ///   If Pseudo-localization is enabled, it sprinkles accent marks on its input, else it returns it as-is.
+        /// </summary>
+        protected virtual char ApplyPseudo(char c)
+        {
+            return c switch { 'e' => 'ê', 'E' => 'É', 'a' => 'ã', 'o' => 'ö', 'B' => 'ß', _ => c };
         }
 
         /// <summary>
