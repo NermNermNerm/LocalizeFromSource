@@ -342,7 +342,7 @@ namespace LocalizeFromSource
                 Directory.CreateDirectory(Path.GetDirectoryName(translationEntryListPath)!);
             }
 
-            using StreamWriter writer = new StreamWriter(File.OpenWrite(translationEntryListPath));
+            using StreamWriter writer = new StreamWriter(File.Create(translationEntryListPath));
 
             writer.WriteLine("// Do not manually edit this file!  Follow these instructions to import changes:");
             writer.WriteLine("// https://github.com/NermNermNerm/LocalizeFromSource?tab=readme-ov-file#ingesting-translations");
